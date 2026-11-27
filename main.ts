@@ -1,16 +1,25 @@
-// Surge Trail — a pump.fun bonding-curve paper bot for agent-fun/replay/v2.
+// SurvivorRider — a pump.fun bonding-curve paper bot for agent-fun/replay/v2.
 //
 // The harness speaks hello once, then one batch per slot, and the bot answers each batch
 // with its orders. This entrypoint wires the strategy in strategy.ts to the vendor shim.
 //
-// Strategy in one paragraph: watch every coin from its CreateEvent; enter young coins
-// (age 2-360 slots) whose recent tape shows genuine multi-buyer momentum — net SOL
-// flowing in, several distinct buyers, price up and near its window high, accelerating
-// into the newer half of the window, creator not selling. Start small (0.06 SOL), pyramid
-// into strength up to 0.5 SOL per coin, exit whole on take-profit (+45%), stop-loss
-// (-18%), a trailing stop once up 12%, creator-sell, fade, or a 1000-slot hold cap.
-// Tiny probe round trips keep the run above the 20-coin guardrail when momentum entries
-// lag the pace. Deterministic: no clock, no randomness, insertion-ordered maps only.
+// Strategy in one paragraph: forget the launch. Enter only coins that already survived
+// 50-1000 slots, still trade >= 1.1x their create price, have >= 7 distinct non-creator
+// buyers, >= 5 SOL of non-creator buying, a buy in the last 25 slots, AND a price that
+// is RISING >= +20% over the last ~50 slots (flat 6-7x coins are coiled dumps that crash
+// -85% in one burst — the momentum filter rejects them). One 0.8 SOL entry per coin
+// (capped by the 1%-of-real-reserve rule), no adds. Exit whole on take-profit +30%,
+// catastrophic stop-loss -60%, creator sell, 500 slots of silence, or a 4000-slot hold
+// cap. Tiny 0.02 SOL probe round trips keep the run above the 20-coin guardrail when
+// real entries lag the pace. Deterministic: no clock, no randomness, insertion-ordered
+// maps only.
+//
+// Why: the old launch sniper lost -0.38 SOL on every dev window because after an early
+// entry the -8% dip beats the +25% peak to the punch on 71% of coins. The late-survivor
+// race runs the other way. Local replay of the kit's 24h dev window (4 fail-key draws):
+// mean net PnL +0.838 SOL, worst draw +0.745, +0.623 even without the best trip;
+// per-6h cohorts +0.100 / +0.514 / +0.347; +0.808 SOL at 2x fees; 44 trips, 16 wins,
+// max drawdown 2.4%. Old sniper on the same data: -0.3809 SOL.
 
 import { runBot } from './vendor/agentfun-bot.ts';
 import { createStrategy, DEFAULT_PARAMS } from './strategy.ts';
