@@ -22,6 +22,27 @@
 // max drawdown 2.4%. Old sniper on the same data: -0.3809 SOL.
 
 import { runBot } from './vendor/agentfun-bot.ts';
-import { createStrategy, DEFAULT_PARAMS } from './strategy.ts';
+import { createStrategy, DEFAULT_PARAMS, type Params } from './strategy.ts';
+
+// Startup sanity check: fail fast on a misconfigured parameter set instead of
+// silently trading with a zero stake, an inverted exit, or an empty entry window.
+const lamports = (x: number | bigint): bigint => typeof x === 'bigint' ? x : BigInt(x);
+
+function checkParams(p: Params): void {
+  const bad = (field: string, why: string): never => {
+    throw new Error(`SurvivorRider: invalid DEFAULT_PARAMS.${field} — ${why}`);
+  };
+  if (lamports(p.stakeLamports) <= 0n) bad('stakeLamports', 'entry stake must be > 0 lamports');
+  if (p.tpBps <= 0) bad('tpBps', 'take-profit must be > 0 bps');
+  if (p.slBps <= 0) bad('slBps', 'stop-loss must be > 0 bps');
+  if (p.lateMinAge < 0 || p.lateMaxAge <= p.lateMinAge) bad('lateMinAge/lateMaxAge', 'entry window needs 0 <= lateMinAge < lateMaxAge');
+  if (p.targetCoins <= 0) bad('targetCoins', 'guardrail target must be > 0 coins');
+  if (p.targetFills <= 0) bad('targetFills', 'guardrail target must be > 0 fills');
+  if (p.paceSecs <= 0) bad('paceSecs', 'probe pacing interval must be > 0 seconds');
+  if (p.maxProbes < 0) bad('maxProbes', 'probe count must be >= 0');
+  if (lamports(p.probeLamports) < 0n) bad('probeLamports', 'probe size must be >= 0 lamports');
+}
+
+checkParams(DEFAULT_PARAMS);
 
 await runBot(createStrategy(DEFAULT_PARAMS));
